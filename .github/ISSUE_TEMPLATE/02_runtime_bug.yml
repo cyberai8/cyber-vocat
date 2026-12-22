@@ -1,0 +1,68 @@
+name: Runtime bug report
+description: Report crashes, audio, Wi-Fi/BluFi, display, or hardware issues on device
+labels: ['bug']
+body:
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-check
+      options:
+        - label: I have checked [README.md](https://github.com/cyberai8/cyber-vocat/blob/main/README.md) and [docs/hardware/README.md](https://github.com/cyberai8/cyber-vocat/blob/main/docs/hardware/README.md).
+          required: true
+        - label: I have searched existing issues to avoid duplicates.
+          required: true
+  - type: dropdown
+    id: board_type
+    attributes:
+      label: Board type & hardware revision
+      multiple: false
+      options:
+        - cyber-vocat (V2.1)
+        - esp-vocat (V2.0)
+        - esp-vocat-v1_2 (V1.2)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Firmware commit / version
+      placeholder: ex. dd1e8407 / 2.1.0.5
+    validations:
+      required: true
+  - type: dropdown
+    id: power_supply
+    attributes:
+      label: Power supply
+      multiple: false
+      options:
+        - USB
+        - Battery
+        - External 5V
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: debug_logs
+    attributes:
+      label: Serial monitor logs / backtrace
+      placeholder: Paste `idf.py monitor` output including panic backtrace if any.
+      render: plain
+    validations:
+      required: false

@@ -1,0 +1,74 @@
+name: Installation or build bug report
+description: Report compilation, Kconfig, flashing, or CI build issues
+labels: ['bug']
+body:
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-check
+      options:
+        - label: I have checked [README.md](https://github.com/cyberai8/cyber-vocat/blob/main/README.md) and the corresponding board README under `main/boards/`.
+          required: true
+        - label: I am building on the latest `main` branch with ESP-IDF 5.5.x (5.5.2 recommended).
+          required: true
+        - label: I have searched existing issues to avoid duplicates.
+          required: true
+  - type: dropdown
+    id: board_type
+    attributes:
+      label: Board type
+      multiple: false
+      options:
+        - cyber-vocat (V2.1 / BOARD_TYPE_CYBER_VOCAT)
+        - esp-vocat (V2.0 / BOARD_TYPE_ESP_VOCAT)
+        - esp-vocat-v1_2 (V1.2 / BOARD_TYPE_ESP_VOCAT_V1_2)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit / version
+      description: Output of `git rev-parse --short HEAD` or `PROJECT_VER`.
+      placeholder: ex. dd1e8407 / 2.1.0.5
+    validations:
+      required: true
+  - type: dropdown
+    id: operating_system
+    attributes:
+      label: Operating System
+      multiple: false
+      options:
+        - Linux
+        - Windows
+        - macOS
+    validations:
+      required: true
+  - type: dropdown
+    id: ui_style
+    attributes:
+      label: UI style
+      multiple: false
+      options:
+        - USE_BROOKESIA_UI (default)
+        - USE_EMOTE_MESSAGE_STYLE
+        - USE_DEFAULT_MESSAGE_STYLE
+        - USE_WECHAT_MESSAGE_STYLE
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1. `idf.py set-target esp32s3`
+        2. `idf.py build`
+    validations:
+      required: true
+  - type: textarea
+    id: debug_logs
+    attributes:
+      label: Build / flashing logs
+      placeholder: Paste full error output here.
+      render: plain
+    validations:
+      required: false

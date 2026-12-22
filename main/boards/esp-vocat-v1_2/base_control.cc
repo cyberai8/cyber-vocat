@@ -1,0 +1,248 @@
+#include "base_control.h"
+#include "echo_base_control.h"
+#include "board.h"
+#include "display/display.h"
+#include "display/vocat_ui_display.h"
+#include "config.h"
+#include "application.h"
+#include "assets/lang_config.h"
+#include "device_state.h"
+#include "boards/esp-vocat-v1_2/esp_vocat_settings.h"
+#include <esp_log.h>
+#include <esp_timer.h>
+
+#define TAG "BaseControl"
+
+BaseControl::BaseControl(SetModeFn set_mode, GetModeFn get_mode, GetDisplayFn get_display)
+    : set_mode_(std::move(set_mode))
+    , get_mode_(std::move(get_mode))
+    , get_display_(std::move(get_display))
+    , echo_base_online_(false)
+    , last_heartbeat_time_(0)
+    , heartbeat_check_timer_(nullptr)
+{
+    calibrate_semaphore_ = xSemaphoreCreateBinary();
+    if (calibrate_semaphore_ == nullptr) {
+        ESP_LOGE(TAG, "Failed to create calibrate semaphore");
+    }
+}
+
+BaseControl::~BaseControl()
+{
+    if (heartbeat_check_timer_ != nullptr) {
+        esp_timer_stop(heartbeat_check_timer_);
+        esp_timer_delete(heartbeat_check_timer_);
+    }
+    if (calibrate_semaphore_ != nullptr) {
+        vSemaphoreDelete(calibrate_semaphore_);
+    }
+}
+
+void BaseControl::Initialize(uint8_t pcb_version)
+{
+    (void)pcb_version;
+
+    echo_base_control_config_t base_config = {
+        .uart_num = UART_NUM_1,
+        .tx_pin = UART1_TX,
+        .rx_pin = UART1_RX,
+        .baud_rate = 115200,
+        .rx_buffer_size = 1024,
+        .cmd_cb = CmdCallback,
+        .user_ctx = this,
+    };
+
+    esp_err_t ret = echo_base_control_init(&base_config);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to initialize echo base control");
+        return;
+    }
+
+    const esp_timer_create_args_t heartbeat_timer_args = {
+        .callback = &HeartbeatCheckTimerCallback,
+        .arg = this,
+        .name = "heartbeat_check"
+    };
+    ret = esp_timer_create(&heartbeat_timer_args, &heartbeat_check_timer_);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to create heartbeat check timer");
+        return;
+    }
+
+    ret = esp_timer_start_periodic(heartbeat_check_timer_, 500 * 1000);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to start heartbeat check timer");
+        esp_timer_delete(heartbeat_check_timer_);
+        heartbeat_check_timer_ = nullptr;
+        return;
+    }
+
+    echo_base_online_ = false;
+    last_heartbeat_time_ = 0;
+}
+
+void BaseControl::HandleCommand(uint8_t cmd, uint8_t *data, int data_len)
+{
+    Display* display = get_display_ ? get_display_() : nullptr;
+    if (display == nullptr) {
+        return;
+    }
+
+    vocat::VocatUiDisplay* emote_display = vocat::GetVocatUiDisplay(display);
+
+    switch (cmd) {
+    case ECHO_BASE_CMD_RECV_SLIDE_SWITCH: {
+        if (data_len >= 2) {
+            auto &app = Application::GetInstance();
+            uint16_t event = (data[0] << 8) | data[1];
+            switch (event) {
+            case ECHO_BASE_CMD_RECV_SWITCH_SLIDE_DOWN:
+                ESP_LOGI(TAG, "Slide switch down");
+                app.ToggleChatState();
+                break;
+            case ECHO_BASE_CMD_RECV_SWITCH_SLIDE_UP:
+                ESP_LOGI(TAG, "Slide switch up");
+                app.ToggleChatState();
+                break;
+            case ECHO_BASE_CMD_RECV_CALIBRATE_START:
+                ESP_LOGI(TAG, "Calibrate start");
+                display->SetChatMessage("system", Lang::Strings::CALIBRATING_STEP1);
+                break;
+            case ECHO_BASE_CMD_RECV_CALIBRATE_STEP1:
+                ESP_LOGI(TAG, "Calibrate step 1 Done");
+                display->SetChatMessage("system", Lang::Strings::CALIBRATING_STEP2);
+                break;
+            case ECHO_BASE_CMD_RECV_CALIBRATE_STEP2:
+                ESP_LOGI(TAG, "Calibrate step 2 Done");
+                display->SetChatMessage("system", Lang::Strings::CALIBRATING_STEP3);
+                if (calibrate_semaphore_ != nullptr) {
+                    xSemaphoreGive(calibrate_semaphore_);
+                }
+                break;
+            case ECHO_BASE_CMD_RECV_SWITCH_FISH_ATTACHED:
+                ESP_LOGI(TAG, "Fish attached");
+                if (emote_display != nullptr) {
+                    emote_display->InsertAnimDialog("eat", 3500);
+                }
+                break;
+            case ECHO_BASE_CMD_RECV_SWITCH_PAIR_DETECT:
+                ESP_LOGI(TAG, "Pair detect");
+                display->SetEmotion("neutral");
+                echo_base_control_set_action(ECHO_BASE_CMD_SET_ACTION_LOOK_AROUND);
+                break;
+            default:
+                ESP_LOGI(TAG, "Slide switch event: %d", event);
+                break;
+            }
+        }
+        break;
+    }
+    case ECHO_BASE_CMD_RECV_PERCEPTION:
+        ESP_LOGI(TAG, "Perception mode response, data_len=%d", data_len);
+        break;
+    case ECHO_BASE_CMD_RECV_ACTION: {
+        ESP_LOGI(TAG, "Action response, data_len=%d", data_len);
+        if (data_len >= 2) {
+            uint16_t event = (data[0] << 8) | data[1];
+            if (event == ECHO_BASE_CMD_RECV_ACTION_DONE) {
+                ESP_LOGI(TAG, "Action done");
+            }
+        }
+        break;
+    }
+    case ECHO_BASE_CMD_RECV_HEARTBEAT: {
+        if (data_len >= 2) {
+            uint16_t event = (data[0] << 8) | data[1];
+            if (event == ECHO_BASE_CMD_RECV_HEARTBEAT_ALIVE) {
+                int64_t current_time = esp_timer_get_time() / 1000;
+                const int64_t heartbeat_gap = last_heartbeat_time_ > 0 ? current_time - last_heartbeat_time_ : 0;
+                const bool was_offline = !echo_base_online_;
+                const bool looks_reinserted = echo_base_online_ && heartbeat_gap > HEARTBEAT_REINSERT_GAP_MS;
+
+                last_heartbeat_time_ = current_time;
+                echo_base_online_ = true;
+
+            if (was_offline || looks_reinserted) {
+                ESP_LOGI(TAG, "Echo base connected (reinserted)");
+                if (EspVocatDoaEnabled() && set_mode_) {
+                    set_mode_(AudioAnalysisMode::DOA_FOLLOW);
+                    Application::GetInstance().Schedule([]() {
+                        if (!EspVocatDoaEnabled()) {
+                            return;
+                        }
+                        auto& app = Application::GetInstance();
+                        if (!app.GetAudioService().IsCapturePipelineReady()) {
+                            ESP_LOGW(TAG, "Defer DOA audio reconfig: pipeline not ready");
+                            return;
+                        }
+                        app.ApplyVocatAudioExperienceFromSettings();
+                    });
+                }
+                display->ShowNotification(Lang::Strings::BASE_CONNECTED, 3000);
+            }
+            }
+        }
+        break;
+    }
+    default:
+        ESP_LOGI(TAG, "Unknown command: 0x%02X", cmd);
+        break;
+    }
+}
+
+void BaseControl::HeartbeatCheckTimerCallback(void* arg)
+{
+    BaseControl* self = static_cast<BaseControl*>(arg);
+    if (self == nullptr) {
+        return;
+    }
+
+    if (self->last_heartbeat_time_ == 0) {
+        return;
+    }
+
+    int64_t current_time = esp_timer_get_time() / 1000;
+    int64_t time_since_last_heartbeat = current_time - self->last_heartbeat_time_;
+
+    if (self->echo_base_online_ && time_since_last_heartbeat > BaseControl::HEARTBEAT_TIMEOUT_MS) {
+        self->echo_base_online_ = false;
+        ESP_LOGW(TAG, "Echo base disconnected (timeout: %ld ms)", static_cast<long>(time_since_last_heartbeat));
+        if (self->get_mode_ && self->get_mode_() == AudioAnalysisMode::DOA_FOLLOW && self->set_mode_) {
+            self->set_mode_(AudioAnalysisMode::DISABLED);
+        }
+
+        auto &app = Application::GetInstance();
+        if (EspVocatRealtimeChatEnabled()) {
+            app.SetVocatRealtimeChatEnabled(true);
+        } else {
+            app.SetAecMode(kAecOff);
+        }
+    }
+}
+
+bool BaseControl::WaitForCalibrationComplete(int timeout_ms)
+{
+    if (calibrate_semaphore_ == nullptr) {
+        ESP_LOGE(TAG, "Calibrate semaphore not initialized");
+        return false;
+    }
+
+    xSemaphoreTake(calibrate_semaphore_, 0);
+    TickType_t timeout_ticks = pdMS_TO_TICKS(timeout_ms);
+    BaseType_t result = xSemaphoreTake(calibrate_semaphore_, timeout_ticks);
+    if (result == pdTRUE) {
+        ESP_LOGI(TAG, "Calibration completed successfully");
+        return true;
+    }
+
+    ESP_LOGW(TAG, "Calibration wait timeout after %d ms", timeout_ms);
+    return false;
+}
+
+void BaseControl::CmdCallback(uint8_t cmd, uint8_t *data, int data_len, void *user_ctx)
+{
+    BaseControl* self = static_cast<BaseControl*>(user_ctx);
+    if (self != nullptr) {
+        self->HandleCommand(cmd, data, data_len);
+    }
+}

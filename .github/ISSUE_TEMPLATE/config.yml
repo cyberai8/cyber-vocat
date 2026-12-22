@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 硬件资料与原理图
+    url: https://github.com/cyberai8/cyber-vocat/blob/main/docs/hardware/README.md
+    about: 查看 V1.2 / V2.0 / V2.1 硬件原理图与板型对照
+  - name: 喵伴公版开源硬件（立创开源平台）
+    url: https://oshwhub.com/esp-college/echoear
+    about: ESP-VoCat / EchoEar 公版硬件参考
+  - name: 上游项目 xiaozhi-esp32
+    url: https://github.com/78/xiaozhi-esp32
+    about: 上游协议与通用架构参考

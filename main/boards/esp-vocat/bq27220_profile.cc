@@ -1,0 +1,42 @@
+#include "bq27220_profile.h"
+
+const parameter_cedv_t kBq27220Cedv = {
+    .full_charge_cap = 1200,
+    .design_cap = 1200,
+    .reserve_cap = 60,
+    .near_full = 1140,
+    .self_discharge_rate = 8,
+    .EDV0 = 3490,
+    .EDV1 = 3511,
+    .EDV2 = 3535,
+    .EMF = 4050,
+    .C0 = 1400,
+    .R0 = 55,
+    .T0 = 100,
+    .R1 = 28,
+    .TC = 125,
+    .C1 = 35,
+    .DOD0 = 4100,
+    .DOD10 = 4030,
+    .DOD20 = 3970,
+    .DOD30 = 3910,
+    .DOD40 = 3850,
+    .DOD50 = 3800,
+    .DOD60 = 3750,
+    .DOD70 = 3700,
+    .DOD80 = 3620,
+    .DOD90 = 3574,
+    .DOD100 = 3490,
+};
+
+const gauging_config_t kBq27220GaugingConfig = {
+    .CCT = 1,
+    .CSYNC = 1,
+    .EDV_CMP = 1,
+    .SC = 1,
+    .FIXED_EDV0 = 0,
+    .FCC_LIM = 1,
+    .FC_FOR_VDQ = 0,
+    .IGNORE_SD = 0,
+    .SME0 = 0,
+};

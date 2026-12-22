@@ -1,0 +1,125 @@
+## IDF Component Manager Manifest File
+dependencies:
+
+  # Transitive dependencies pinned to the versions previously resolved in
+  # dependencies.lock, so re-solving does not silently upgrade them.
+  espressif/dl_fft: ==0.6.0
+  espressif/esp_jpeg: ==1.3.1
+  espressif/esp_sccb_intf: ==0.0.9
+  espressif/freetype: ==2.14.3~1
+  espressif/iot_usbh_cdc: ==3.1.0
+  espressif/libpng: ==1.6.58~1
+  espressif/zlib: ==1.3.2~1
+
+  espressif/esp_lcd_gc9a01: ==2.0.1
+  espressif/esp_lcd_st77916: ^1.0.1
+
+  espressif/esp_io_expander_tca9554: ==2.0.0
+  waveshare/custom_io_expander_ch32v003: ^1.0.0
+  espressif/esp_lcd_panel_io_additions: ^1.0.1
+  78/esp_lcd_nv3023: ~1.0.0
+  # Local copy: modified in this project, kept out of managed_components.
+  78/esp-wifi-connect:
+    override_path: "../components/78__esp-wifi-connect"
+  78/uart-uhci:
+    override_path: "../components/78__uart-uhci"
+  espressif/esp_audio_effects: ~1.2.1
+  espressif/esp_audio_codec: ~2.4.1
+  78/esp-ml307:
+    path: ../components/78__esp-ml307
+
+  78/uart-eth-modem:
+    version: ~0.3.4
+    rules:
+    - if: target not in [esp32]
+  78/xiaozhi-fonts: ~1.6.0
+  espressif/led_strip: ~3.0.2
+  espressif/esp_codec_dev: ~1.5.6
+  espressif/esp-sr: ~2.3.0
+  espressif/button: ~4.1.5
+  espressif/knob: ^1.0.0
+  espressif/esp32-camera:
+    version: ^2.1.6
+    rules:
+    - if: target in [esp32s3]
+  espressif/esp_video:
+    version: ==1.3.1   # for compatibility. update version may need to modify this project code.
+    rules:
+    - if: target in [esp32p4, esp32s3]
+
+  espressif/esp_image_effects:
+    version: ^1.0.1
+    rules:
+    - if: target not in [esp32]
+
+  espressif/esp_lcd_touch_cst816s: ^1
+  lvgl/lvgl:
+    path: ../components/lvgl__lvgl
+  esp_lvgl_port: ~2.7.2
+  espressif/esp_io_expander_tca95xx_16bit: ^2.0.0
+  espressif2022/image_player: ^1.1.1
+
+  espressif/adc_battery_estimation: ^0.2.1
+  espressif/esp_new_jpeg: ^0.6.1
+  # baseline uses esp_new_jpeg; progressive/other JPEG variants use this software decoder.
+  espressif/libjpeg-turbo:
+    override_path: "../components/espressif__libjpeg-turbo"
+
+  # SenseCAP Watcher Board
+  wvirgil123/sscma_client:
+    version: 1.0.2
+    rules:
+    - if: target in [esp32s3]
+
+
+  espressif/qma6100p: ^2.0.1
+
+  espressif/bmi270_sensor:
+    version: ^0.1.0
+    rules:
+    - if: target in [esp32s3, esp32c5]
+
+  espfriends/audio_doa:
+    path: ../components/espfriends__audio_doa
+    rules:
+    - if: idf_version >=5.5.0
+
+  espressif2022/echoear_base_control:
+    path: ../components/espressif2022__echoear_base_control
+    rules:
+    - if: idf_version >=5.5.0
+
+  espressif/touch_slider_sensor:
+    version: ^0.2.0~1
+    rules:
+    - if: target in [esp32s3]
+
+  espressif/touch_button_sensor:
+    version: ^0.2.2~1
+    rules:
+    - if: target in [esp32s3]
+
+  espressif/iot_usbh_rndis:
+    version: ^0.3.1
+    rules:
+    - if: target in [esp32s3, esp32p4]
+
+  espressif/esp_lvgl_adapter:
+    version: ^0.3.*
+    rules:
+    - if: target in [esp32s3]
+
+  espressif2022/esp_emote_gfx:
+    path: ../components/espressif2022__esp_emote_gfx
+    rules:
+    - if: target in [esp32s3]
+
+  espressif2022/esp_emote_assets:
+    path: ../components/espressif2022__esp_emote_assets
+    rules:
+    - if: target in [esp32s3]
+
+  ## Required IDF version
+  idf:
+    version: '>=5.5.2'
+  chmorgan/esp-libhelix-mp3: ^1.0.3

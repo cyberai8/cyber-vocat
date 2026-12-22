@@ -1,0 +1,119 @@
+
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+# Keep only tiny allocs in internal SRAM. 512 forced speech Opus frames / cJSON /
+# queue nodes into DRAM and fragmented largest free block until mqtt_task (~4KB)
+# could not be created after long idle→reconnect cycles. 64 still covers
+# critical micro-objects while letting typical audio/JSON buffers hit PSRAM.
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64
+CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=131072
+# Prefer PSRAM for WiFi/LWIP buffers so long MQTT/TLS sessions leave internal SRAM for DMA.
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+CONFIG_SPIRAM_MEMTEST=n
+
+# Default board, UI, assets, and provisioning (matches README & release builds)
+CONFIG_BOARD_TYPE_CYBER_VOCAT=y
+CONFIG_USE_BROOKESIA_UI=y
+CONFIG_ESP_LVGL_ADAPTER_ENABLE_FS=y
+CONFIG_FLASH_EXPRESSION_ASSETS=y
+CONFIG_MMAP_FILE_NAME_LENGTH=32
+CONFIG_USE_BLUFI_NET_CONFIGURING=y
+
+# BLUFI uses NimBLE host stack allocated in PSRAM to keep internal SRAM free for WiFi/TLS/DMA.
+CONFIG_BT_ENABLED=y
+# CONFIG_BT_BLUEDROID_ENABLED is not set
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_BLUFI_ENABLE=y
+CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
+
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+
+# WiFi TX with PSRAM: SPIRAM_TRY_ALLOCATE_WIFI_LWIP forces Static TX (Dynamic is
+# Kconfig-disabled). Static buffers are DMA (~1.6KB each, internal); CACHE_TX
+# lives in PSRAM and absorbs UDP uplink bursts so STATIC_NUM can stay low.
+CONFIG_ESP_WIFI_STATIC_TX_BUFFER=y
+CONFIG_ESP_WIFI_TX_BUFFER_TYPE=0
+# 8 static TX ≈ better UDP uplink headroom; CACHE_TX in PSRAM still covers bursts.
+CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM=8
+CONFIG_ESP_WIFI_CACHE_TX_BUFFER_NUM=32
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=3
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=6
+CONFIG_ESP_WIFI_RX_BA_WIN=3
+CONFIG_ESP_WIFI_MGMT_SBUF_NUM=16
+CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=16
+CONFIG_LWIP_UDP_RECVMBOX_SIZE=12
+# MQTT+HTTPS+UDP can exhaust default 10 sockets → ESP_ERR_ESP_TLS_CANNOT_CREATE_SOCKET
+CONFIG_LWIP_MAX_SOCKETS=16
+CONFIG_MBEDTLS_DYNAMIC_FREE_CONFIG_DATA=y
+
+CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
+
+CONFIG_SR_WN_WN9_NIHAOXIAOZHI_TTS=y
+CONFIG_SR_WN_WN9_JARVIS_TTS=y
+# 唤醒词只用于本地唤醒，不把唤醒词音频当作首句对话发给服务器。
+# CONFIG_SEND_WAKE_WORD_DATA is not set
+
+# VoCat 实时聊天（设备端 AEC）需要麦+参考通道；与 sdkconfig Kconfig 一致
+CONFIG_USE_DEVICE_AEC=y
+
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=4096
+CONFIG_ESP_TIMER_TASK_STACK_SIZE=6144
+
+CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE=1536
+
+# LVGL Graphics
+CONFIG_LV_USE_SNAPSHOT=y
+CONFIG_LV_USE_QRCODE=y
+
+# Reduce BLE controller RAM for provisioning on memory-tight Brookesia builds.
+# Need 2: connectable ADV counts as adv + pending connection slot (MAX_ACT=1 → 0x207).
+CONFIG_BT_CTRL_BLE_MAX_ACT=2
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_MSYS_1_BLOCK_COUNT=8
+CONFIG_BT_NIMBLE_MSYS_2_BLOCK_COUNT=12
+# Move controller code out of IRAM (~20KB) — BLUFI/WiFi coexist needs the SRAM more.
+CONFIG_BT_CTRL_RUN_IN_FLASH_ONLY=y
+# Scan dup cache unused (BLE scan off) but still allocated if left large.
+CONFIG_BT_CTRL_SCAN_DUPL_CACHE_SIZE=20
+
+# Trim LWIP TCP windows slightly to free internal pbufs (MQTT+UDP still OK).
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=4320
+CONFIG_LWIP_TCP_WND_DEFAULT=4320
+
+# LVGL layer draw buffer — keep 24KB: ring menu icons sit on a semi-transparent
+# panel (OPA_80) and need adequate layer chunks; 12KB causes snowy/corrupt icons.
+CONFIG_LV_DRAW_LAYER_SIMPLE_BUF_SIZE=24576
+
+# Stronger BLE advertising for provisioning discoverability.
+CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_P12=y
+
+# BLUFI does not need these GATT profiles — disable to shrink NimBLE host RAM.
+# CONFIG_BT_NIMBLE_PROX_SERVICE is not set
+# CONFIG_BT_NIMBLE_ANS_SERVICE is not set
+# CONFIG_BT_NIMBLE_CTS_SERVICE is not set
+# CONFIG_BT_NIMBLE_HTP_SERVICE is not set
+# CONFIG_BT_NIMBLE_IPSS_SERVICE is not set
+# CONFIG_BT_NIMBLE_TPS_SERVICE is not set
+# CONFIG_BT_NIMBLE_IAS_SERVICE is not set
+# CONFIG_BT_NIMBLE_LLS_SERVICE is not set
+# CONFIG_BT_NIMBLE_SPS_SERVICE is not set
+# CONFIG_BT_NIMBLE_HR_SERVICE is not set
+# CONFIG_BT_NIMBLE_BAS_SERVICE is not set
+# CONFIG_BT_NIMBLE_DIS_SERVICE is not set
+# Observer/central roles unused by BLUFI peripheral provisioning.
+# CONFIG_BT_NIMBLE_ROLE_CENTRAL is not set
+# CONFIG_BT_NIMBLE_ROLE_OBSERVER is not set
+# CONFIG_BT_NIMBLE_GATT_CLIENT is not set
+# CONFIG_BT_NIMBLE_EXT_SCAN is not set
+# CONFIG_BT_NIMBLE_ENABLE_PERIODIC_SYNC is not set
+# Keep MASTER: Kconfig warns connectable ADV needs it (phone must connect).
+CONFIG_BT_CTRL_BLE_MASTER=y
+# CONFIG_BT_CTRL_BLE_SCAN is not set
+# CONFIG_BT_CTRL_DTM_ENABLE is not set

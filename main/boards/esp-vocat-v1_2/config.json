@@ -1,0 +1,18 @@
+{
+    "target": "esp32s3",
+    "builds": [
+        {
+            "name": "esp-vocat-v1_2",
+            "sdkconfig_append": [
+                "CONFIG_USE_BROOKESIA_UI=y",
+                "CONFIG_USE_BLUFI_NET_CONFIGURING=y",
+                "CONFIG_MMAP_FILE_NAME_LENGTH=32",
+                "CONFIG_FLASH_EXPRESSION_ASSETS=y",
+                "CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y",
+                "CONFIG_SPIRAM_ALLOW_NOINIT_SEG_EXTERNAL_MEMORY=y",
+                "CONFIG_ESP_LCD_TOUCH_CST816S_DISABLE_READ_ID=y",
+                "CONFIG_ESPTOOLPY_FLASHFREQ_80M=y"
+            ]
+        }
+    ]
+}

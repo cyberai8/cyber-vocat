@@ -1,0 +1,21 @@
+dependencies:
+  espressif/esp_audio_codec:
+    require: public
+    version: ~2.4
+  espressif/esp_audio_effects:
+    require: public
+    version: ~1.2
+  espressif/gmf_core:
+    require: public
+    version: ^0.8
+description: Espressif GMF Audio Elements Module
+documentation: https://github.com/espressif/esp-gmf/blob/main/elements/gmf_audio/README.md
+issues: https://github.com/espressif/esp-gmf/issues
+repository: git://github.com/espressif/esp-gmf.git
+repository_info:
+  commit_sha: a1b526533238abfda96b849db0e9de349645b9c6
+  path: ./elements/gmf_audio
+tags:
+- gmf
+url: https://github.com/espressif/esp-gmf/tree/main/elements/gmf_audio
+version: 0.8.1

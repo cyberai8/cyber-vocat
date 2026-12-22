@@ -1,0 +1,48 @@
+# Local-only sources (e.g. WAV before conversion), not for remote
+as/
+
+# Temp pipeline output for qin icon conversion (do not commit)
+.tmp_qin_icon/
+
+# Scratch copies at repo root (canonical assets live under main/boards/esp-vocat/image/)
+/qin.jpg
+/qin1.png
+/qin2.png
+
+tmp/
+__pycache__/
+# Local editor / agent settings
+.agents/
+.claude/
+.codex/
+.cursor/
+.kilo/
+tests/
+# managed_components/
+build/
+# Alternate/diagnostic IDF build dirs (e.g. build-cyber-vocat-diagnostic/)
+build-*/
+# menuconfig backup; do not commit
+sdkconfig.old
+dist/
+.vscode/
+.devcontainer/
+dependencies.lock
+.env
+releases/
+main/assets/lang_config.h
+main/mmap_generate_emoji.h
+.DS_Store
+.cache
+*.pyc
+mmap_generate_*.h
+.clangd
+
+
+斗罗大陆/
+斗罗大陆_test/
+
+echoear-updated-version-s3/
+# Local image assets: kept on disk, not published
+/assets/
+/素材/
